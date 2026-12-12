@@ -12,6 +12,17 @@ Import this GitHub repository into Netlify and select the `main` branch. Netlify
 - Use `dist` as the publish directory.
 - No environment variables or package installation are required.
 
+## Deploy on Vercel
+
+Import this repository using the repository root as the Root Directory. The included `vercel.json` selects the static website in `dist`.
+
+- Framework Preset is Other.
+- The build command is empty.
+- The Output Directory is `dist`.
+- No environment variables are required.
+
+Deployments connected to the `main` branch receive new commits automatically.
+
 ## Preview locally
 
 Run `python -m http.server 8080 --directory dist` from this repository, then open `http://localhost:8080`.

@@ -24,16 +24,18 @@ function measure(){
  if(oldWidth===innerWidth && width && Math.abs(height-innerHeight)<120 && matchMedia('(pointer: coarse)').matches)return;
  oldWidth=innerWidth; height=innerHeight; width=main.clientWidth;
  document.documentElement.style.setProperty('--vh',height+'px');
+ refreshGeometry();
  resizeAir(); queueUpdate();
 }
 history.scrollRestoration='manual';
 window.scrollTo(0,0);
-let timeout;
+let timeout, loadTimeout, opening=false;
 function finish(){
  if(hero.classList.contains('opened'))return;
- clearTimeout(timeout);film.pause();hero.className='opened';
+ clearTimeout(timeout);clearTimeout(loadTimeout);film.pause();hero.className='opened';
  $('#skip').hidden=true;$('#scroll').hidden=false;
  garden.hidden=false;document.body.classList.remove('closed');
+ refreshGeometry();
  measure();queueUpdate();
  if(!lowMotion)requestAnimationFrame(animate);
 }
@@ -42,11 +44,20 @@ function soundState(){sound.classList.toggle('on',!audio.paused);sound.setAttrib
 audio.onplay=audio.onpause=soundState;
 sound.onclick=()=>audio.paused?music():audio.pause();
 $('#open').onclick=()=>{
- $('#open').hidden=true;hero.className='playing';sound.hidden=false;music();
+ opening=true;$('#open').hidden=true;sound.hidden=false;music();
+ $('#hero-still').src=$('#hero-still').dataset.src;
+ garden.hidden=false;document.body.classList.remove('closed');refreshGeometry();
  if(lowMotion)return finish();
- $('#skip').hidden=false;film.muted=true;film.play().catch(finish);
- timeout=setTimeout(finish,14600);
+ $('#skip').hidden=false;film.muted=true;
+ film.src=film.dataset.src;
+ loadTimeout=setTimeout(finish,3000);
+ film.play().then(()=>{
+  if(hero.classList.contains('opened'))return film.pause();
+  clearTimeout(loadTimeout);hero.className='playing';
+  timeout=setTimeout(finish,12000);
+ }).catch(finish);
 };
+film.onerror=()=>{if(opening)finish()};
 film.ontimeupdate=()=>{if(film.currentTime>10.5)finish()};
 film.onended=finish;
 $('#skip').onclick=finish;
@@ -58,16 +69,17 @@ const reveal=new IntersectionObserver(entries=>{
  for(const item of entries)if(item.isIntersecting){
  item.target.classList.add('visible');reveal.unobserve(item.target)
  }
-},{threshold:.08,rootMargin:'0px 0px -4% 0px'});
+},{threshold:.01,rootMargin:'100px 0px'});
 all('.show').forEach(el=>reveal.observe(el));
 const motion=new IntersectionObserver(items=>items.forEach(({target:v,isIntersecting:ok})=>{
  if(ok&&!lowMotion){if(!v.hasAttribute('src'))v.src=v.dataset.src;v.muted=true;v.play().catch(()=>{});}
  else v.pause();
 }),{rootMargin:'80px'});
-all('video[data-src]').forEach(v=>motion.observe(v));
+all('.invitecard video[data-src]').forEach(v=>motion.observe(v));
 
 // Each foil can be brushed off, tapped, or uncovered by keyboard.
 let uncovered=0;
+function initScratch(){
 for(const [value,label] of [['01','Day'],['Jan','Month'],['2027','Year']]){
  const b=document.createElement('button');b.className='scratch';b.setAttribute('aria-label','Reveal '+label);
  b.innerHTML=value+'<small>'+label+'</small><canvas width="300" height="320"></canvas>';$('#scratch').append(b);
@@ -75,7 +87,7 @@ for(const [value,label] of [['01','Day'],['Jan','Month'],['2027','Year']]){
  ['#a67b37','#f4dea3','#c29750','#e9c988','#ac8340','#e8c88d','#9f793d'].forEach((v,i)=>fill.addColorStop(i/6,v));
  ctx.fillStyle=fill;ctx.fillRect(0,0,300,320);ctx.lineWidth=2;ctx.strokeStyle='#88632899';
  ctx.strokeRect(15,15,270,290);ctx.strokeRect(21,21,258,278);
- for(let i=0;i<11000;i++){ctx.fillStyle=i%2?'#fff7d622':'#66360c19';ctx.fillRect(Math.random()*300,Math.random()*320,2,2)}
+ for(let i=0;i<1200;i++){ctx.fillStyle=i%2?'#fff7d622':'#66360c19';ctx.fillRect(Math.random()*300,Math.random()*320,2,2)}
  ctx.fillStyle='#205f64';ctx.font='bold 68px Georgia';ctx.textAlign='center';ctx.fillText('♥',150,166);
  ctx.fillStyle='#503d20';ctx.font='19px Georgia';ctx.fillText(label.toUpperCase(),150,273);
  function uncover(){if(b.classList.contains('done'))return;b.classList.add('done');b.setAttribute('aria-label',label+' '+value);if(++uncovered===3)$('#reveal').classList.add('active')}
@@ -89,6 +101,11 @@ for(const [value,label] of [['01','Day'],['Jan','Month'],['2027','Year']]){
  };
  c.onpointercancel=c.onpointerup=()=>{start=null};b.onclick=uncover;
 }
+}
+const scratchReady=new IntersectionObserver(items=>{
+ if(items.some(i=>i.isIntersecting)){scratchReady.disconnect();initScratch()}
+},{rootMargin:'500px'});
+scratchReady.observe($('#date'));
 const target=Date.parse('2027-01-01T17:55:00+05:30');
 function clock(){
  const t=Math.floor((target-Date.now())/1000);
@@ -99,34 +116,51 @@ clock();setInterval(clock,1000);
 
 // Scalloped gold aperture expands in the pinned stage, then the address rises.
 const venue=$('#venue'), shape=$('#shape'), heading=$('.vheading'), address=$('.address'), art=all('.par');
+const venueImage=$('#portal image'),closing=$('#closing');
+let venueTop=0,closingTop=0,artPositions=[];
+function refreshGeometry(){
+ if(garden.hidden)return;
+ venueTop=venue.getBoundingClientRect().top+scrollY;
+ closingTop=closing.getBoundingClientRect().top+scrollY;
+ artPositions=art.map(el=>[el,el.parentNode.getBoundingClientRect().top+scrollY+el.offsetTop]);
+ last=-1;queueUpdate();
+}
+new ResizeObserver(()=>{if(!garden.hidden)refreshGeometry()}).observe(main);
 const clamp=n=>Math.max(0,Math.min(1,n)),smooth=n=>{const v=clamp(n);return v*v*(3-2*v)};
 let pending=false,last=-1;
 const outline=Array.from({length:200},(_,i)=>{
  const a=2*Math.PI*i/200,r=1+.032*Math.cos(a*12)+.016*Math.sin(a*7);
  return [r*Math.cos(a),r*Math.sin(a)];
 });
+shape.setAttribute('d',outline.map(([x,y],i)=>(i?'L':'M')+x.toFixed(4)+' '+y.toFixed(4)).join('')+'Z');
+shape.setAttribute('vector-effect','non-scaling-stroke');
+all('#portal use').forEach(el=>el.setAttribute('vector-effect','non-scaling-stroke'));
 function update(){
  pending=false;if(garden.hidden)return;
- const y=venue.getBoundingClientRect().top,p=clamp(-y/(2*height));
+ const scroll=scrollY,y=venueTop-scroll,p=clamp(-y/(2*height));
  if(y<height*1.1 && y>-3*height && last!==p+width*10000+height){
  last=p+width*10000+height;
  const grow=smooth((p-.12)/.55),details=smooth((p-.55)/.31);
  const r0=Math.min(width*.335,height*.27),r1=Math.hypot(width,height)*.57;
  const r=r0+grow*(r1-r0),cy=height*(.42+.08*grow);
- const image=$('#portal image'), ih=2.25*r0*(1-grow)+(height*1.06)*grow;
- image.setAttribute('height',ih);image.setAttribute('y',cy-ih/2);
- shape.setAttribute('d',outline.map(([x,z],i)=>(i?'L':'M')+(width/2+x*r).toFixed(1)+' '+(cy+z*r).toFixed(1)).join('')+'Z');
+ const ih=2.25*r0*(1-grow)+(height*1.06)*grow;
+ venueImage.setAttribute('height',ih);venueImage.setAttribute('y',cy-ih/2);
+ shape.setAttribute('transform','translate('+width/2+' '+cy+') scale('+r+')');
  heading.style.opacity=1-smooth(p/.16);
  address.style.opacity=details;address.style.transform='translateY('+((1-details)*35)+'%)';
  address.inert=details<.45;
  }
- if(!lowMotion)for(const el of art){
- const t=el.parentNode.getBoundingClientRect(),off=t.top+el.offsetTop;
+ if(!lowMotion)for(const [el,top] of artPositions){
+ const off=top-scroll;
  if(off>-height&&off<height*1.3)el.style.setProperty('--drift',Math.round((off-height*.55)*-.068)+'px')
  }
 }
 function queueUpdate(){if(!pending){pending=true;requestAnimationFrame(update)}}
-addEventListener('scroll',queueUpdate,{passive:true});addEventListener('resize',measure);
+addEventListener('scroll',()=>{
+ if(opening && !hero.classList.contains('opened') && scrollY>24)finish();
+ queueUpdate()
+},{passive:true});
+addEventListener('resize',measure);
 const poem='दोन नद्यांचा संगम जसा,\nतशी ही आपुली भेट.\nहातात हात घेऊन आज,\nचालूया आयुष्याची वाट.';
 const letters=Intl.Segmenter?Array.from(new Intl.Segmenter('mr').segment(poem),s=>s.segment):Array.from(poem);
 const river=new IntersectionObserver(items=>{if(items.some(i=>i.isIntersecting)){
@@ -173,7 +207,7 @@ function animate(ms){
  ctx.fillStyle=['#f0a3b28a','#ffcf766b','#fffae0aa','#8dc8ba66'][Math.floor(a*8)%4];
  ctx.beginPath();ctx.ellipse(0,0,r*1.5,Math.max(.5,r*Math.abs(Math.cos(t+a))*.7),0,0,Math.PI*2);ctx.fill();ctx.restore()
  }
- const end=$('#closing').getBoundingClientRect().top;
+ const end=closingTop-scrollY;
  if(end<height)for(const [x,y,r] of stars){ctx.fillStyle='rgba(255,241,160,'+(.42+.38*Math.sin(t+r*8))+')';ctx.beginPath();ctx.arc(x*width,end+y*height,r*.75,0,7);ctx.fill()}
  const bx=width*(.91+.045*Math.sin(t*.87)),by=height*(.42+.21*Math.cos(t*.78)+.04*Math.sin(t*2.1));
  ctx.save();ctx.translate(bx,by);ctx.rotate(.36*Math.sin(t));
