@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 216" fill="none">
+<defs>
+ <linearGradient id="brass"><stop stop-color="#9e6938"/><stop offset=".28" stop-color="#e7c375"/><stop offset=".48" stop-color="#fff1b6"/><stop offset=".7" stop-color="#d9a35e"/><stop offset="1" stop-color="#976132"/></linearGradient>
+ <linearGradient id="jade" x2=".7" y2="1"><stop stop-color="#174f4c"/><stop offset=".6" stop-color="#589284"/><stop offset="1" stop-color="#b9c791"/></linearGradient>
+ <linearGradient id="rose" x2="0" y2="1"><stop stop-color="#fce4cd"/><stop offset=".5" stop-color="#f2a597"/><stop offset="1" stop-color="#ae4c62"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fffaf0"/><stop offset=".73" stop-color="#fff5db" stop-opacity=".7"/><stop offset="1" stop-color="#fff7e2" stop-opacity="0"/></radialGradient>
+ <g id="leaf"><path d="M0 0Q-12 20 6 43Q17 14 0 0" fill="url(#jade)"/><path d="M0 0Q5 18 6 41M4 23L9 16M3 18L-2 13" stroke="#edd9a6" stroke-width=".6"/></g>
+ <g id="spray"><path d="M0 0Q28 12 25 76" stroke="#718e6e"/>
+ <use href="#leaf" transform="translate(5 3) rotate(18)"/><use href="#leaf" transform="translate(10 8) rotate(-57) scale(.8)"/>
+ <use href="#leaf" transform="translate(18 18) rotate(29) scale(.8)"/><use href="#leaf" transform="translate(21 25) rotate(-40) scale(.77)"/>
+ <use href="#leaf" transform="translate(24 41) rotate(25) scale(.7)"/><use href="#leaf" transform="translate(25 47) rotate(-32) scale(.64)"/><use href="#leaf" transform="translate(25 61) scale(.6)"/></g>
+ <path id="petal" d="M0 0C-10-6-9-20 0-17C9-20 10-6 0 0" fill="url(#rose)" stroke="#fbe6cd" stroke-width=".55"/>
+ <g id="blossom">
+ <use href="#petal"/><use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(240)"/><use href="#petal" transform="rotate(300)"/>
+ <circle r="6" fill="#bd635c"/><circle r="4.5" stroke="#ffe5a5" stroke-width="2.3" stroke-dasharray="1 2"/><circle r="2" fill="#f0bc68"/></g>
+ <g id="bell" fill="url(#brass)" stroke="#96663c" stroke-width=".55">
+ <circle r="3.6"/><path d="M0 2C-5 3-3 7 0 8C3 7 5 3 0 2"/><circle cy="25" r="3.5"/>
+ <path d="M-13 24C-6 19-13 8 0 7C13 8 6 19 13 24ZM-13 24Q0 27 13 24L13 21H-13Z"/><path d="M-7 12Q0 15 7 12M-8 18Q0 20 8 18" fill="none"/></g>
+ <g id="garland">
+ <g stroke="#bd9252"><path d="M0 4Q68 74 165-8M0 0Q80 60 152-8"/><path d="M-8 8Q78 91 170-12" stroke-width="3.4" stroke-dasharray=".1 5.2" stroke-linecap="round"/>
+ <path d="M41 18V114M80 27V71"/><path d="M41 25V111M80 32V68" stroke-width="3" stroke-dasharray=".1 5" stroke-linecap="round"/></g>
+ <use href="#bell" transform="translate(41 112) scale(.92)"/><use href="#bell" transform="translate(80 71) scale(.68)"/>
+ <g fill="#42877b" stroke="#bc8c52"><path d="M41 77l4 7-4 8-4-8zM80 48l3 6-3 6-3-6z"/></g>
+ <use href="#spray" transform="translate(-6 -4) rotate(8) scale(1.35)"/><use href="#spray" transform="translate(11 -12) rotate(-54) scale(1.12)"/><use href="#spray" transform="translate(99 -13) rotate(66) scale(.78)"/>
+ <use href="#blossom" transform="translate(9 14) scale(1.45)"/><use href="#blossom" transform="translate(37 5) rotate(30) scale(.98)"/><use href="#blossom" transform="translate(9 47) scale(.76)"/><use href="#blossom" transform="translate(64 9) rotate(25) scale(.6)"/>
+ <g fill="#c99d56"><path d="M73 119q0 6 5 7-5 0-5 7-1-7-5-7 5-1 5-7M102 83q0 6 4 6-4 1-4 6-1-5-4-6 4 0 4-6M140 39q0 5 4 6-4 0-4 5-1-5-4-5 4-1 4-6"/><circle cx="94" cy="144" r="1.8"/><circle cx="52" cy="162" r="1.6"/></g></g>
+ <path id="ray" d="M0-72Q-8-79 0-90Q8-79 0-72Z" stroke="#c29451" stroke-width=".7"/>
+ <g id="rays"><use href="#ray"/><use href="#ray" transform="rotate(10)"/><use href="#ray" transform="rotate(20)"/><use href="#ray" transform="rotate(30)"/><use href="#ray" transform="rotate(40)"/><use href="#ray" transform="rotate(50)"/></g>
+</defs>
+<g transform="translate(200 108)">
+<circle r="108" fill="url(#glow)"/>
+<g opacity=".72"><use href="#rays"/><use href="#rays" transform="rotate(60)"/><use href="#rays" transform="rotate(120)"/><use href="#rays" transform="rotate(180)"/><use href="#rays" transform="rotate(240)"/><use href="#rays" transform="rotate(300)"/></g>
+<g stroke="#bc9458"><circle r="69" stroke-width="1.25"/><circle r="65" stroke-dasharray=".5 4" stroke-linecap="round" stroke-width="2"/><circle r="92" stroke-width=".5"/></g>
+</g>
+<use href="#garland"/><use href="#garland" transform="translate(400) scale(-1 1)"/>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 310">
+<defs>
+ <radialGradient id="plate"><stop stop-color="#efd090"/><stop offset=".82" stop-color="#d69b4d"/><stop offset=".92" stop-color="#a46431"/><stop offset=".96" stop-color="#ffe7a4"/><stop offset="1" stop-color="#b5833b"/></radialGradient>
+ <linearGradient id="edge"><stop stop-color="#ad652e"/><stop offset=".28" stop-color="#ffdc8e"/><stop offset=".65" stop-color="#bc7538"/><stop offset=".87" stop-color="#f7c476"/><stop offset="1" stop-color="#a96528"/></linearGradient>
+ <linearGradient id="plant" x2=".6" y2="1"><stop stop-color="#578573"/><stop offset=".52" stop-color="#a6b764"/><stop offset="1" stop-color="#2e7560"/></linearGradient>
+ <radialGradient id="sweet" cx=".33" cy=".25" r=".72"><stop stop-color="#ffe385"/><stop offset=".58" stop-color="#ed982c"/><stop offset="1" stop-color="#bc5219"/></radialGradient>
+ <pattern id="grain" width="9" height="7" patternUnits="userSpaceOnUse"><path d="M0 4l3-2m1 3 3 1m-2-5 2 1" stroke="#d3b573" stroke-linecap="round" opacity=".59"/></pattern>
+ <g id="bowl">
+ <ellipse cy="12" rx="32" ry="18" fill="#81451b" opacity=".38"/>
+ <path d="M-32 0Q-32 28 0 27Q32 28 32 0" fill="url(#edge)" stroke="#b46f2e"/>
+ <ellipse rx="32" ry="20" fill="#885226" stroke="#fee09a" stroke-width="3"/>
+ <ellipse cy="2" rx="29" ry="16" fill="currentColor"/>
+ <path d="M-26 3Q-22-11-3-11" fill="none" stroke="#fff3b8" stroke-width="2"/>
+ <g fill="#fff2af"><ellipse cx="-12" cy="-2" rx="3" ry="1.5"/><ellipse cx="8" cy="9" rx="3" ry="1.5"/><circle cx="16" cy="-2" r="2"/></g>
+ <path fill="#376746" d="M1 0Q-11-10-12-3Q-10 3 1 1Q-9 4-5 8Q1 8 1 2Q11 6 11 1Q9-4 1 0"/>
+ </g>
+ <g id="flower"><path d="M0 0Q-18-8-10-13Q-6-16-4-12Q0-22 6-12Q16-14 12-4Q21 2 11 6Q14 17 4 13Q-2 22-6 12Q-18 14-12 5Q-22-3-12-6Z" fill="#e78939"/><circle r="10" fill="#f8bd52" stroke="#f9ca67" stroke-width="5" stroke-dasharray="2 3"/><circle r="6" fill="#e37327" stroke="#fae089" stroke-width="2" stroke-dasharray="2 2"/></g>
+ <g id="ladoo"><circle r="17" fill="url(#sweet)"/><path d="M-10-5l6-3M3-12l3 5M6 2l5-2" stroke="#fff0be" stroke-width="2" stroke-linecap="round"/></g>
+ <g id="roti"><ellipse rx="43" ry="23" fill="#e9b666" stroke="#ac642f" stroke-width="2"/><path d="M-37-6Q-21-24 16-20Q45-9 37 7Q14 24-18 17Q-38 14-37-6" fill="#f7d88e"/><path d="M-27-6l2 1M-15-11l3-1M-12 8l4 2M7-6l4 1M22 4l4-3M4 16l3-1" stroke-linecap="round" stroke="#b57239" stroke-width="4"/></g>
+</defs>
+<ellipse cx="180" cy="184" rx="148" ry="91" fill="#be7938" opacity=".13"/>
+<path fill="url(#plant)" d="M0 234Q22 175 95 106L103 109L103 99Q222 7 352 23L300 84L278 88L291 95Q194 199 76 231Z"/>
+<path fill="none" stroke="#f3e9a8" stroke-width="2" d="M0 234Q209 124 339 30M284 65l-7-32m-10 40 45-6M61 200l3-43m-16 50 43 12" opacity=".65"/>
+<ellipse cx="180" cy="168" rx="144" ry="91" fill="url(#edge)"/>
+<ellipse cx="180" cy="159" rx="146" ry="91" fill="url(#plate)" stroke="#b77636" stroke-width="2"/>
+<ellipse cx="180" cy="159" rx="137" ry="85" stroke="#fff1b7" stroke-dasharray="2 4" stroke-width="2" fill="none"/>
+<use href="#bowl" x="103" y="110" color="#d85d2d"/><use href="#bowl" x="175" y="92" color="#f6b724"/><use href="#bowl" x="246" y="111" color="#f6e5c9"/>
+<use href="#roti" x="240" y="185"/><use href="#roti" x="238" y="179"/><use href="#roti" x="235" y="173"/>
+<use href="#ladoo" x="84" y="167"/><use href="#ladoo" x="106" y="183"/><use href="#ladoo" x="110" y="156"/>
+<path id="rice" d="M123 187Q123 129 168 130Q209 131 210 185Q174 218 123 187" fill="#fff8da" stroke="#d0a259"/>
+<use href="#rice" fill="url(#grain)" style="fill:url(#grain)"/>
+<ellipse cx="166" cy="142" rx="13" ry="6" fill="#f6cd62"/>
+<path d="M164 147q-14-2-10-8q5-4 10 8q-2-13 5-10q4 3-5 10" fill="#49734b"/>
+<use href="#flower" transform="translate(309 207) scale(1.25)"/><use href="#flower" x="282" y="232"/><use href="#flower" transform="translate(36 98) scale(.8)"/>
+<g fill="#d77879"><path d="M54 239Q66 216 78 242Q72 252 54 239M89 257Q112 257 107 270Q95 274 89 257M20 140Q5 123 21 119Q38 127 20 140M283 57Q296 37 302 53Q300 62 283 57M310 156Q333 136 338 150Q335 164 310 156"/></g>
+</svg>

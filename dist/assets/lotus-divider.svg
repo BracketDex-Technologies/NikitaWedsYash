@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 46">
+<defs>
+<linearGradient id="petal" x2="0" y2="1"><stop stop-color="#ffe6cd"/><stop offset=".54" stop-color="#ec988b"/><stop offset="1" stop-color="#ae5262"/></linearGradient>
+<linearGradient id="leaf" x2="1" y2=".4"><stop stop-color="#9bbc99"/><stop offset="1" stop-color="#337870"/></linearGradient>
+<g id="side" stroke="#be8f4e" stroke-width=".85">
+<path fill="none" d="M13 27H69C88 27 91 19 103 25Q118 33 130 31M70 27C99 27 100 44 112 36Q117 31 109 31"/>
+<path fill="url(#leaf)" d="M91 25Q81 13 66 16Q74 27 91 25M85 28Q69 27 60 37Q78 38 85 28M110 28Q101 12 90 11Q91 25 110 28"/>
+<path fill="url(#petal)" d="M140 37Q117 33 119 10Q143 20 140 37ZM140 37Q125 20 110 24Q121 39 140 37Z"/>
+<g fill="#d4ac66"><circle cx="5" cy="27" r="2"/><path d="M39 27l7-3 7 3-7 3Z"/><circle cx="106" cy="16" r="1.7"/></g>
+</g></defs>
+<use href="#side"/><use href="#side" transform="translate(280) scale(-1 1)"/>
+<path d="M140 36Q124 21 140 3Q156 21 140 36Z" fill="url(#petal)" stroke="#bb814e"/>
+<path d="M140 37Q133 29 140 16Q147 29 140 37Z" fill="#f9c9a5"/><circle cx="140" cy="42" r="2.5" fill="#c7904c"/>
+</svg>

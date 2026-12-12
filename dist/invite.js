@@ -13,7 +13,7 @@ const schedule=[
 $('#timeline').innerHTML='<div class="eventdate show">Friday<b>1st January 2027</b></div>'+schedule.map(([title,time,id,caption,tag])=>
 `<article><h3 class="caption show">${caption}</h3>
 <div class="invitecard show ${id} ${id==='reception'?'dark':''}">
-${id==='lunch'?'<img src="assets/flute-hands.webp" alt="">':'<video loop playsinline muted disablepictureinpicture preload="none" poster="assets/'+id+'.webp" data-src="assets/'+id+'.mp4"></video>'}
+${id==='lunch'?'<img loading="lazy" decoding="async" src="assets/thali.svg" alt="">':'<video loop playsinline muted disablepictureinpicture preload="none" data-poster="assets/'+id+'.webp" data-src="assets/'+id+'.mp4"></video>'}
 <div class="eventwords"><h3>${title}</h3>Friday  |  <b>01</b>  |  Jan 2027<time>${time}</time></div></div>
 <div class="details show"><p>${tag}</p><small>Venue</small>Rajnandini Banquet<br><em>Dhanori, Pune</em><br><a class="map" aria-label="Get directions for ${title}">Get Directions</a></div></article>`).join('');
 all('.map').forEach(a=>{a.href=pin;a.target='_blank';a.rel='noopener noreferrer'});
@@ -69,12 +69,28 @@ const reveal=new IntersectionObserver(entries=>{
  for(const item of entries)if(item.isIntersecting){
  item.target.classList.add('visible');reveal.unobserve(item.target)
  }
-},{threshold:.01,rootMargin:'100px 0px'});
+},{threshold:0,rootMargin:'155px 0px'});
 all('.show').forEach(el=>reveal.observe(el));
+// Load stills just ahead of the visitor. Only play films near the viewport.
+const pictures=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(!isIntersecting)continue;
+  if(target.dataset.poster)target.poster=target.dataset.poster;
+  else venueImage.setAttribute('href',venueImage.dataset.src);
+  pictures.unobserve(target);
+ }
+},{rootMargin:'1100px 0px'});
+all('.invitecard video[data-poster],#venue').forEach(el=>pictures.observe(el));
+const saveData=navigator.connection?.saveData;
 const motion=new IntersectionObserver(items=>items.forEach(({target:v,isIntersecting:ok})=>{
- if(ok&&!lowMotion){if(!v.hasAttribute('src'))v.src=v.dataset.src;v.muted=true;v.play().catch(()=>{});}
- else v.pause();
-}),{rootMargin:'80px'});
+ clearTimeout(v.startTimer);
+ if(ok&&!lowMotion&&!saveData){
+  v.startTimer=setTimeout(()=>{
+   if(!v.hasAttribute('src'))v.src=v.dataset.src;
+   v.muted=true;v.play().catch(()=>{});
+  },150);
+ } else v.pause();
+}),{threshold:.08});
 all('.invitecard video[data-src]').forEach(v=>motion.observe(v));
 
 // Each foil can be brushed off, tapped, or uncovered by keyboard.
@@ -117,10 +133,11 @@ clock();setInterval(clock,1000);
 // Scalloped gold aperture expands in the pinned stage, then the address rises.
 const venue=$('#venue'), shape=$('#shape'), heading=$('.vheading'), address=$('.address'), art=all('.par');
 const venueImage=$('#portal image'),closing=$('#closing');
-let venueTop=0,closingTop=0,artPositions=[];
+let venueTop=0,venueTravel=1,closingTop=0,artPositions=[];
 function refreshGeometry(){
  if(garden.hidden)return;
  venueTop=venue.getBoundingClientRect().top+scrollY;
+ venueTravel=Math.max(1,venue.offsetHeight-height);
  closingTop=closing.getBoundingClientRect().top+scrollY;
  artPositions=art.map(el=>[el,el.parentNode.getBoundingClientRect().top+scrollY+el.offsetTop]);
  last=-1;queueUpdate();
@@ -137,16 +154,16 @@ shape.setAttribute('vector-effect','non-scaling-stroke');
 all('#portal use').forEach(el=>el.setAttribute('vector-effect','non-scaling-stroke'));
 function update(){
  pending=false;if(garden.hidden)return;
- const scroll=scrollY,y=venueTop-scroll,p=clamp(-y/(2*height));
+ const scroll=scrollY,y=venueTop-scroll,p=clamp(-y/venueTravel);
  if(y<height*1.1 && y>-3*height && last!==p+width*10000+height){
  last=p+width*10000+height;
- const grow=smooth((p-.12)/.55),details=smooth((p-.55)/.31);
+ const grow=lowMotion?1:smooth(p/.61),details=lowMotion?1:smooth((p-.4)/.38);
  const r0=Math.min(width*.335,height*.27),r1=Math.hypot(width,height)*.57;
  const r=r0+grow*(r1-r0),cy=height*(.42+.08*grow);
  const ih=2.25*r0*(1-grow)+(height*1.06)*grow;
  venueImage.setAttribute('height',ih);venueImage.setAttribute('y',cy-ih/2);
  shape.setAttribute('transform','translate('+width/2+' '+cy+') scale('+r+')');
- heading.style.opacity=1-smooth(p/.16);
+ heading.style.opacity=lowMotion?0:1-smooth(p/.16);
  address.style.opacity=details;address.style.transform='translateY('+((1-details)*35)+'%)';
  address.inert=details<.45;
  }
@@ -164,8 +181,8 @@ addEventListener('resize',measure);
 const poem='दोन नद्यांचा संगम जसा,\nतशी ही आपुली भेट.\nहातात हात घेऊन आज,\nचालूया आयुष्याची वाट.';
 const letters=Intl.Segmenter?Array.from(new Intl.Segmenter('mr').segment(poem),s=>s.segment):Array.from(poem);
 const river=new IntersectionObserver(items=>{if(items.some(i=>i.isIntersecting)){
- river.disconnect();let k=0;const type=()=>{$('#typed').textContent=letters.slice(0,lowMotion?letters.length:++k).join('');if(!lowMotion&&k<letters.length)setTimeout(type,54)};type()
-}},{threshold:.33});river.observe($('#river'));
+ river.disconnect();let k=0;const type=()=>{$('#typed').textContent=letters.slice(0,lowMotion?letters.length:++k).join('');if(!lowMotion&&k<letters.length)setTimeout(type,23)};type()
+}},{threshold:0,rootMargin:'140px 0px'});river.observe($('#river'));
 $('#print').onclick=()=>{const active=$('.machine').classList.toggle('printed');$('#print').textContent=active?'Print again':'Tap to Print';
  if(active)return;
  setTimeout(()=>{ $('.machine').classList.add('printed');$('#print').textContent='Print again' },670);
@@ -194,7 +211,7 @@ $('#copy').onclick=async()=>{
 
 // Wind-blown petals, a small blue butterfly and stars in the closing sky.
 const canvas=$('#air'),ctx=canvas.getContext('2d');
-function resizeAir(){const d=Math.min(devicePixelRatio,2);canvas.width=width*d;canvas.height=height*d;ctx.setTransform(d,0,0,d,0,0)}
+function resizeAir(){const d=Math.min(devicePixelRatio,1.4);canvas.width=width*d;canvas.height=height*d;ctx.setTransform(d,0,0,d,0,0)}
 const flakes=Array.from({length:22},(_,i)=>[Math.random(),Math.random(),2+Math.random()*4,i*.843]);
 const stars=Array.from({length:58},()=>[Math.random(),Math.random(),Math.random()*3]);
 let previous=0;
