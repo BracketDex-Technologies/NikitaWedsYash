@@ -1,8 +1,8 @@
 # Nikita & Yash Wedding Invitation
 
-Wedding invitation for 1 January 2027 at Rajnandini Banquet, Dhanori, Pune.
+Wedding invitation for 1 January 2027 at 6:00 PM at Rajnandini Banquet, Dhanori, Pune.
 
-The site includes an animated opening, music, a date reveal, a countdown, the full wedding schedule, Google Maps directions, an illustrated photo booth, and a shareable RSVP.
+The site includes an animated opening, music, a date reveal, a countdown, Google Maps directions and an illustrated photo booth.
 
 ## Deploy on Netlify
 
@@ -29,9 +29,7 @@ Run `python -m http.server 8080 --directory dist` from this repository, then ope
 
 ## Edit the invitation
 
-- `dist/index.html` contains the names, family details, invitation text, and page sections.
-- `dist/invite.js` contains the event schedule, map link, countdown, animations, and RSVP behavior.
+- `dist/index.html` contains the names, family details, invitation time, and directions link.
+- `dist/invite.js` contains the countdown, media loading, and animations.
 - `dist/style.css` contains the fonts, colors, spacing, and responsive layout.
 - `dist/assets` contains the images, fonts, films, and music.
-
-RSVP replies are prepared on the guest’s device. Guests select a recipient in their messaging app. The website does not store submissions on a server.

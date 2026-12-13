@@ -2,23 +2,6 @@
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const main=$('main'), hero=$('#hero'), film=$('#film'), audio=$('#track'), sound=$('#sound'), garden=$('#garden');
-const pin='https://www.google.com/maps/place/?q=place_id:ChIJTWh5MwDHwjsRp4KMj_bcQfk';
-const schedule=[
- ['Haldi','10:00 AM','haldi','A Morning of Sunshine','A little turmeric, a lot of laughter.'],
- ['Lunch','1:00 PM','lunch','A Meal Together','Please join us for lunch before the rituals.'],
- ['Wedding Rituals','1:57 PM','phere','Under the Mandap','The wedding rituals begin with our families by our side.'],
- ['Shubh Vivah','5:55 PM','wedding','The Wedding Ceremony','Godhuli Muhurat · Please bless us as we wed.'],
- ['Dinner','7:00 PM','reception','An Evening Together','Let’s end our first evening together over dinner.']
-];
-$('#timeline').innerHTML='<div class="eventdate show">Friday<b>1st January 2027</b></div>'+schedule.map(([title,time,id,caption,tag])=>
-`<article><h3 class="caption show">${caption}</h3>
-<div class="invitecard show ${id} ${id==='reception'?'dark':''}">
-${id==='lunch'?'<img loading="lazy" decoding="async" src="assets/thali.svg" alt="">':'<video loop playsinline muted disablepictureinpicture preload="none" data-poster="assets/'+id+'.webp" data-src="assets/'+id+'.mp4"></video>'}
-<div class="eventwords"><h3>${title}</h3>Friday  |  <b>01</b>  |  Jan 2027<time>${time}</time></div></div>
-<div class="details show"><p>${tag}</p><small>Venue</small>Rajnandini Banquet<br><em>Dhanori, Pune</em><br><a class="map" aria-label="Get directions for ${title}">Get Directions</a></div></article>`).join('');
-all('.map').forEach(a=>{a.href=pin;a.target='_blank';a.rel='noopener noreferrer'});
-$('#choices').insertAdjacentHTML('beforeend',schedule.map(([title,time],i)=>
-`<label class="pick"><span>${title}<small>January 1 · ${time}</small></span><input type="checkbox" name="event" value="${i}"></label>`).join(''));
 let oldWidth=0, height=0,width=0;
 function measure(){
  if(oldWidth===innerWidth && width && Math.abs(height-innerHeight)<120 && matchMedia('(pointer: coarse)').matches)return;
@@ -122,7 +105,7 @@ const scratchReady=new IntersectionObserver(items=>{
  if(items.some(i=>i.isIntersecting)){scratchReady.disconnect();initScratch()}
 },{rootMargin:'500px'});
 scratchReady.observe($('#date'));
-const target=Date.parse('2027-01-01T17:55:00+05:30');
+const target=Date.parse($('#wedding-time').dateTime);
 function clock(){
  const t=Math.floor((target-Date.now())/1000);
  if(t<=0){$('#clock').textContent='Nikita & Yash · 1 January 2027';return}
@@ -178,35 +161,9 @@ addEventListener('scroll',()=>{
  queueUpdate()
 },{passive:true});
 addEventListener('resize',measure);
-const poem='दोन नद्यांचा संगम जसा,\nतशी ही आपुली भेट.\nहातात हात घेऊन आज,\nचालूया आयुष्याची वाट.';
-const letters=Intl.Segmenter?Array.from(new Intl.Segmenter('mr').segment(poem),s=>s.segment):Array.from(poem);
-const river=new IntersectionObserver(items=>{if(items.some(i=>i.isIntersecting)){
- river.disconnect();let k=0;const type=()=>{$('#typed').textContent=letters.slice(0,lowMotion?letters.length:++k).join('');if(!lowMotion&&k<letters.length)setTimeout(type,23)};type()
-}},{threshold:0,rootMargin:'140px 0px'});river.observe($('#river'));
 $('#print').onclick=()=>{const active=$('.machine').classList.toggle('printed');$('#print').textContent=active?'Print again':'Tap to Print';
  if(active)return;
  setTimeout(()=>{ $('.machine').classList.add('printed');$('#print').textContent='Print again' },670);
-};
-
-// RSVP text stays on the device until the guest chooses a recipient.
-const form=$('#reply'), fallback=$('#fallback'),count=$('.counter output'),[minus,plus]=all('.counter button');
-let size=1;
-function change(n){size=Math.max(1,size+n);count.textContent=size;minus.disabled=size===1;fallback.hidden=true}
-minus.onclick=()=>change(-1);plus.onclick=()=>change(1);
-form.oninput=()=>{const no=form.elements.coming.value==='no';$('#choices').hidden=no;$('#party').hidden=no;fallback.hidden=true};
-form.onsubmit=async e=>{
- e.preventDefault();const data=new FormData(form),yes=data.get('coming')==='yes';
- const events=data.getAll('event').map(i=>schedule[i][0]+' ('+schedule[i][1]+')');
- let message=['Nikita & Yash • 1 January 2027',data.get('guest').trim(),data.get('phone').trim(),
- yes?'Joyfully attending with a party of '+size+'.':'I’m sorry I won’t be able to attend.',yes&&events.length?'Joining for '+events.join(', ')+'.':'',data.get('note').trim()].filter(Boolean).join('\n');
- $('#fallback textarea').value=message;$('#wa').href='https://wa.me/?text='+encodeURIComponent(message);$('#copy').textContent='Copy reply';
- if(navigator.share){try{await navigator.share({text:message});return}catch{}}
- fallback.hidden=false;fallback.scrollIntoView({block:'nearest',behavior:'smooth'});
-};
-$('#copy').onclick=async()=>{
- const field=$('#fallback textarea');
- try{await navigator.clipboard.writeText(field.value);$('#copy').textContent='Copied'}
- catch{field.focus();field.select();$('#copy').textContent=document.execCommand('copy')?'Copied':'Select & copy'}
 };
 
 // Wind-blown petals, a small blue butterfly and stars in the closing sky.
