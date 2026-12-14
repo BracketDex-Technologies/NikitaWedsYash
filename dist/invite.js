@@ -2,6 +2,9 @@
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const main=$('main'), hero=$('#hero'), film=$('#film'), audio=$('#track'), sound=$('#sound'), garden=$('#garden');
+const openButton=$('#open'), scrollButton=$('#scroll'), invitation=$('#invitation');
+const autoScrollButton=$('#auto-scroll');
+const idleDelay=30000, titleIdleDelay=2800, readingDelay=9000;
 let oldWidth=0, height=0,width=0;
 function measure(){
  if(oldWidth===innerWidth && width && Math.abs(height-innerHeight)<120 && matchMedia('(pointer: coarse)').matches)return;
@@ -12,26 +15,159 @@ function measure(){
 }
 history.scrollRestoration='manual';
 window.scrollTo(0,0);
-let timeout, loadTimeout, opening=false;
+let timeout, loadTimeout, gateTimer, introLastInput, opening=false, keyboardOpened=false;
+let autoScrollTimer, autoScrollFrame, autoScrollPosition;
+let autoScrollActive=false, autoScrollPaused=lowMotion, pointerHeld=false;
+
+function scheduleGate(){
+ clearTimeout(gateTimer);
+ if(!lowMotion && !pointerHeld && !openButton.matches(':focus-visible') && !opening && !document.hidden){
+  gateTimer=setTimeout(()=>startOpening(false),idleDelay);
+ }
+}
+
+function cancelAutoScroll(){
+ clearTimeout(autoScrollTimer);
+ cancelAnimationFrame(autoScrollFrame);
+}
+
+const pageEnd=()=>document.scrollingElement.scrollHeight-innerHeight;
+function updateAutoScrollButton(){
+ autoScrollButton.hidden=lowMotion || !hero.classList.contains('opened') || scrollY>=pageEnd()-2;
+ const label=autoScrollActive?'Pause auto-scroll':'Start auto-scroll';
+ autoScrollButton.toggleAttribute('data-running',autoScrollActive);
+ autoScrollButton.setAttribute('aria-label',label);
+ autoScrollButton.title=label;
+}
+
+function scheduleAutoScroll(delay){
+ cancelAutoScroll();
+ if(!autoScrollPaused && !pointerHeld && hero.classList.contains('opened') && !document.hidden && scrollY<pageEnd()-2){
+  autoScrollTimer=setTimeout(advancePage,delay);
+ }
+}
+
+function advancePage(){
+ const end=pageEnd();
+ const start=scrollY;
+ if(start>=end-2){
+  autoScrollActive=false;
+  updateAutoScrollButton();
+  return;
+ }
+ autoScrollActive=true;
+ updateAutoScrollButton();
+ if(revealVisibleDate()){
+  scheduleAutoScroll(readingDelay);
+  return;
+ }
+
+ // Stop where guests can read or use the controls, including after the venue's sticky animation.
+ const stops=all('#invitation,#invitation .person,#scratch,#events .invitecard,#events .details,#booth .machine,#closing')
+  .map(section=>section.getBoundingClientRect().top+start-12);
+ stops.push(venueTop+venueTravel,end);
+ const next=Math.min(...stops.filter(stop=>stop>start+3),end);
+ const pixelsPerSecond=Math.min(112,Math.max(64,innerHeight*.12));
+ let startedAt;
+
+ function scrollFrame(now){
+  startedAt??=now;
+  const target=Math.min(next,start+(now-startedAt)*pixelsPerSecond/1000);
+  window.scrollTo({top:Math.ceil(target),behavior:'instant'});
+  autoScrollPosition=scrollY;
+  if(target<next && scrollY<pageEnd()-2){
+   autoScrollFrame=requestAnimationFrame(scrollFrame);
+  }else if(scrollY>=pageEnd()-2){
+   autoScrollActive=false;
+   updateAutoScrollButton();
+  }else{
+   scheduleAutoScroll(readingDelay);
+  }
+ }
+ autoScrollFrame=requestAnimationFrame(scrollFrame);
+}
+
+function visitorInput(event){
+ if(event?.target instanceof Element && autoScrollButton.contains(event.target))return;
+ if(opening && !hero.classList.contains('opened'))introLastInput=performance.now();
+ if(autoScrollActive){
+  autoScrollActive=false;
+  updateAutoScrollButton();
+ }
+ scheduleGate();
+ scheduleAutoScroll(idleDelay);
+}
+
+for(const event of ['wheel','keydown']){
+ window.addEventListener(event,visitorInput,{passive:true});
+}
+window.addEventListener('pointerdown',event=>{
+ if(event.isPrimary && !autoScrollButton.contains(event.target))pointerHeld=true;
+ visitorInput(event);
+},{passive:true});
+for(const eventName of ['pointerup','pointercancel']){
+ window.addEventListener(eventName,event=>{
+  if(!event.isPrimary)return;
+  pointerHeld=false;
+  visitorInput(event);
+ },{passive:true});
+}
+window.addEventListener('focusin',event=>{
+ const {target}=event;
+ if(target===autoScrollButton || !target.matches('a, button'))return;
+ if(target.matches(':focus-visible')){
+  autoScrollPaused=true;
+  updateAutoScrollButton();
+ }
+ visitorInput(event);
+});
+document.addEventListener('visibilitychange',()=>{
+ pointerHeld=false;
+ visitorInput();
+});
+autoScrollButton.onclick=()=>{
+ pointerHeld=false;
+ autoScrollPaused=false;
+ if(autoScrollActive){
+  visitorInput();
+  return;
+ }
+ autoScrollActive=true;
+ updateAutoScrollButton();
+ scheduleAutoScroll(0);
+};
+
 function finish(){
  if(hero.classList.contains('opened'))return;
+ const restoreFocus=keyboardOpened && (document.activeElement===document.body || document.activeElement===openButton);
  clearTimeout(timeout);clearTimeout(loadTimeout);film.pause();hero.className='opened';
- $('#skip').hidden=true;$('#scroll').hidden=false;
+ scrollButton.hidden=false;
  garden.hidden=false;document.body.classList.remove('closed');
  refreshGeometry();
  measure();queueUpdate();
  if(!lowMotion)requestAnimationFrame(animate);
+ if(restoreFocus)scrollButton.focus({preventScroll:true});
+ updateAutoScrollButton();
+ const delay=introLastInput===undefined?titleIdleDelay:Math.max(titleIdleDelay,idleDelay-(performance.now()-introLastInput));
+ scheduleAutoScroll(delay);
 }
 function music(){audio.volume=.58;audio.play().catch(()=>sound.classList.remove('on'))}
 function soundState(){sound.classList.toggle('on',!audio.paused);sound.setAttribute('aria-label',audio.paused?'Play music':'Mute music')}
 audio.onplay=audio.onpause=soundState;
 sound.onclick=()=>audio.paused?music():audio.pause();
-$('#open').onclick=()=>{
- opening=true;$('#open').hidden=true;sound.hidden=false;music();
+function startOpening(playSound){
+ if(opening)return;
+ clearTimeout(gateTimer);
+ keyboardOpened=openButton.matches(':focus-visible');
+ opening=true;openButton.hidden=true;sound.hidden=false;
+ if(playSound)music();
  $('#hero-still').src=$('#hero-still').dataset.src;
  garden.hidden=false;document.body.classList.remove('closed');refreshGeometry();
- if(lowMotion)return finish();
- $('#skip').hidden=false;film.muted=true;
+ if(lowMotion){
+  finish();
+  return;
+ }
+ film.muted=true;
  film.src=film.dataset.src;
  loadTimeout=setTimeout(finish,3000);
  film.play().then(()=>{
@@ -39,15 +175,22 @@ $('#open').onclick=()=>{
   clearTimeout(loadTimeout);hero.className='playing';
   timeout=setTimeout(finish,12000);
  }).catch(finish);
-};
+}
+openButton.onclick=()=>startOpening(true);
 film.onerror=()=>{if(opening)finish()};
 film.ontimeupdate=()=>{if(film.currentTime>10.5)finish()};
 film.onended=finish;
-$('#skip').onclick=finish;
 const scrollToNode=el=>el.scrollIntoView({behavior:lowMotion?'instant':'smooth'});
-$('#scroll').onclick=()=>scrollToNode($('#invitation'));
-$('#again').onclick=()=>scrollToNode(hero);
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#skip').hidden)finish()});
+function showInvitation(){
+ finish();
+ invitation.focus({preventScroll:true});
+ scrollToNode(invitation);
+}
+scrollButton.onclick=showInvitation;
+$('#again').onclick=()=>{
+ visitorInput();
+ scrollToNode(hero);
+};
 const reveal=new IntersectionObserver(entries=>{
  for(const item of entries)if(item.isIntersecting){
  item.target.classList.add('visible');reveal.unobserve(item.target)
@@ -78,6 +221,15 @@ all('.invitecard video[data-src]').forEach(v=>motion.observe(v));
 
 // Each foil can be brushed off, tapped, or uncovered by keyboard.
 let uncovered=0;
+const revealTiles=[];
+function revealVisibleDate(){
+ if(revealTiles.length!==3 || uncovered===3)return false;
+ const {top,bottom,height:tileHeight}=$('#scratch').getBoundingClientRect();
+ const visibleHeight=Math.min(bottom,innerHeight)-Math.max(top,0);
+ if(visibleHeight<tileHeight*.75)return false;
+ revealTiles.forEach(revealTile=>revealTile());
+ return true;
+}
 function initScratch(){
 for(const [value,label] of [['01','Day'],['Jan','Month'],['2027','Year']]){
  const b=document.createElement('button');b.className='scratch';b.setAttribute('aria-label','Reveal '+label);
@@ -99,6 +251,7 @@ for(const [value,label] of [['01','Day'],['Jan','Month'],['2027','Year']]){
  if(track>r.width*1.35)uncover();
  };
  c.onpointercancel=c.onpointerup=()=>{start=null};b.onclick=uncover;
+ revealTiles.push(uncover);
 }
 }
 const scratchReady=new IntersectionObserver(items=>{
@@ -157,7 +310,12 @@ function update(){
 }
 function queueUpdate(){if(!pending){pending=true;requestAnimationFrame(update)}}
 addEventListener('scroll',()=>{
- if(opening && !hero.classList.contains('opened') && scrollY>24)finish();
+ if(scrollY>24 && opening && !hero.classList.contains('opened'))finish();
+ if(scrollY!==autoScrollPosition){
+  autoScrollPosition=undefined;
+  visitorInput();
+  updateAutoScrollButton();
+ }
  queueUpdate()
 },{passive:true});
 addEventListener('resize',measure);
@@ -191,3 +349,4 @@ function animate(ms){
  ctx.restore();
 }
 measure();
+scheduleGate();

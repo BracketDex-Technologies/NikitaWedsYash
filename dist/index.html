@@ -48,20 +48,20 @@
 <text x="540" y="720" font-family="Cormorant" font-weight="600" font-size="30" letter-spacing="1.8">BOUND BY DIVINE LOVE</text>
 </g></svg>
 <button id="open" aria-label="Open Nikita and Yash’s wedding invitation"><span class="pill">Tap to Open</span></button>
-<button id="skip" class="pill" hidden>Skip intro</button>
-<button id="scroll" class="pill" hidden>Scroll Down <i></i></button>
+<button id="scroll" class="pill" hidden>View invitation <i aria-hidden="true"></i></button>
 </section>
 <audio id="track" loop preload="none" src="assets/flute.mp3"></audio>
+<button id="auto-scroll" aria-label="Start auto-scroll" title="Start auto-scroll" hidden><span aria-hidden="true"></span></button>
 <button id="sound" aria-label="Play music" hidden><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h3l5-4v14l-5-4H4Z"/><path class="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="M16 10l5 5m0-5-5 5"/></svg></button>
 <div id="garden" hidden>
 <canvas id="air" aria-hidden="true"></canvas>
-<section id="invitation" class="page">
+<section id="invitation" class="page" tabindex="-1" aria-labelledby="invitation-heading">
 <div class="blessing">
 <img class="ganesh" alt="Shri Ganesh" src="assets/ganesh.png" width="500" height="500" loading="lazy" decoding="async">
 </div>
 <div class="copy">
 <div class="eyebrow show">|| Shri Ganeshaya Namah ||</div>
-<h1 class="script show">A Beautiful<br>Beginning</h1>
+<h1 id="invitation-heading" class="script show">A Beautiful<br>Beginning</h1>
 <p class="verse show">With the blessings of our elders, the Choudhari family invites you and your family to celebrate the wedding of</p>
 <div class="person show"><h2>Nikita Choudhari</h2><small>Younger daughter of</small>Uma Choudhari &amp;<br>Tulsidas Rajaram Choudhari<small>Granddaughter of</small>Late Rajaram Maruti Choudhari</div>
 <div class="with show">with</div>
