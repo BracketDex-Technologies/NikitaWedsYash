@@ -2,7 +2,7 @@
 
 Wedding invitation for 1 January 2027 at 6:00 PM at Rajnandini Banquet, Dhanori, Pune.
 
-The site includes an animated opening, music, a date reveal, a countdown, Google Maps directions and an illustrated photo booth.
+The site includes an animated opening, music, a date reveal, a countdown and Google Maps directions.
 
 ## Deploy on Netlify
 

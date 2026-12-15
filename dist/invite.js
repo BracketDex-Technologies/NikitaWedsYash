@@ -4,7 +4,9 @@ const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const main=$('main'), hero=$('#hero'), film=$('#film'), audio=$('#track'), sound=$('#sound'), garden=$('#garden');
 const openButton=$('#open'), scrollButton=$('#scroll'), invitation=$('#invitation');
 const autoScrollButton=$('#auto-scroll');
-const idleDelay=30000, titleIdleDelay=2800, readingDelay=9000;
+const dateSection=$('#date'), scratchTiles=$('#scratch');
+const idleDelay=30000, titleIdleDelay=2800, manualScrollDelay=1400;
+const dateRevealDelay=10000;
 let oldWidth=0, height=0,width=0;
 function measure(){
  if(oldWidth===innerWidth && width && Math.abs(height-innerHeight)<120 && matchMedia('(pointer: coarse)').matches)return;
@@ -15,23 +17,29 @@ function measure(){
 }
 history.scrollRestoration='manual';
 window.scrollTo(0,0);
-let timeout, loadTimeout, gateTimer, introLastInput, opening=false, keyboardOpened=false;
-let autoScrollTimer, autoScrollFrame, autoScrollPosition;
-let autoScrollActive=false, autoScrollPaused=lowMotion, pointerHeld=false;
+let timeout, loadTimeout, gateTimer, opening=false, keyboardOpened=false;
+let autoScrollTimer, autoScrollFrame, resumeAt=0;
+let autoScrollActive=false, scratchPointer=null;
 
 function scheduleGate(){
  clearTimeout(gateTimer);
- if(!lowMotion && !pointerHeld && !openButton.matches(':focus-visible') && !opening && !document.hidden){
+ if(!lowMotion && !openButton.matches(':focus-visible') && !opening && !document.hidden){
   gateTimer=setTimeout(()=>startOpening(false),idleDelay);
  }
 }
 
-function cancelAutoScroll(){
+function stopAutoScroll(){
  clearTimeout(autoScrollTimer);
  cancelAnimationFrame(autoScrollFrame);
+ autoScrollTimer=undefined;
+ autoScrollActive=false;
+ updateAutoScrollButton();
 }
 
-const pageEnd=()=>document.scrollingElement.scrollHeight-innerHeight;
+const pageEnd=()=>{
+ const page=document.scrollingElement;
+ return Math.max(0,page.scrollHeight-page.clientHeight);
+};
 function updateAutoScrollButton(){
  autoScrollButton.hidden=lowMotion || !hero.classList.contains('opened') || scrollY>=pageEnd()-2;
  const label=autoScrollActive?'Pause auto-scroll':'Start auto-scroll';
@@ -40,101 +48,102 @@ function updateAutoScrollButton(){
  autoScrollButton.title=label;
 }
 
-function scheduleAutoScroll(delay){
- cancelAutoScroll();
- if(!autoScrollPaused && !pointerHeld && hero.classList.contains('opened') && !document.hidden && scrollY<pageEnd()-2){
-  autoScrollTimer=setTimeout(advancePage,delay);
+function scheduleAutoScroll(delay=0){
+ stopAutoScroll();
+ if(!lowMotion && scratchPointer===null && hero.classList.contains('opened') && !document.hidden && scrollY<pageEnd()-2){
+  autoScrollTimer=setTimeout(advancePage,Math.max(delay,resumeAt-performance.now()));
  }
 }
 
+function dateScrollPace(){
+ const {top,bottom}=dateSection.getBoundingClientRect();
+ const viewport=innerHeight;
+ const entering=(.85*viewport-top)/(.5*viewport);
+ const leaving=(bottom-.12*viewport)/(.35*viewport);
+ return 1-.66*smooth(Math.min(entering,leaving));
+}
+
 function advancePage(){
- const end=pageEnd();
- const start=scrollY;
- if(start>=end-2){
-  autoScrollActive=false;
-  updateAutoScrollButton();
+ autoScrollTimer=undefined;
+ if(document.hidden || scrollY>=pageEnd()-2){
+  stopAutoScroll();
   return;
  }
  autoScrollActive=true;
  updateAutoScrollButton();
- if(revealVisibleDate()){
-  scheduleAutoScroll(readingDelay);
-  return;
- }
-
- // Stop where guests can read or use the controls, including after the venue's sticky animation.
- const stops=all('#invitation,#invitation .person,#scratch,#events .invitecard,#events .details,#booth .machine,#closing')
-  .map(section=>section.getBoundingClientRect().top+start-12);
- stops.push(venueTop+venueTravel,end);
- const next=Math.min(...stops.filter(stop=>stop>start+3),end);
  const pixelsPerSecond=Math.min(112,Math.max(64,innerHeight*.12));
- let startedAt;
+ let previousTime, pendingPixels=0;
 
  function scrollFrame(now){
-  startedAt??=now;
-  const target=Math.min(next,start+(now-startedAt)*pixelsPerSecond/1000);
-  window.scrollTo({top:Math.ceil(target),behavior:'instant'});
-  autoScrollPosition=scrollY;
-  if(target<next && scrollY<pageEnd()-2){
+  const elapsed=previousTime===undefined?0:Math.min(50,now-previousTime);
+  previousTime=now;
+  const waitingForDate=waitForDateReveal(elapsed);
+  const pace=waitingForDate ? .10 : dateScrollPace();
+  pendingPixels+=elapsed*pixelsPerSecond*pace/1000;
+  const step=Math.floor(pendingPixels);
+  if(step>0){
+   pendingPixels-=step;
+   window.scrollTo({top:Math.min(pageEnd(),scrollY+step),behavior:'instant'});
+  }
+  if(scrollY<pageEnd()-2){
    autoScrollFrame=requestAnimationFrame(scrollFrame);
-  }else if(scrollY>=pageEnd()-2){
-   autoScrollActive=false;
-   updateAutoScrollButton();
   }else{
-   scheduleAutoScroll(readingDelay);
+   stopAutoScroll();
   }
  }
  autoScrollFrame=requestAnimationFrame(scrollFrame);
 }
 
-function visitorInput(event){
- if(event?.target instanceof Element && autoScrollButton.contains(event.target))return;
- if(opening && !hero.classList.contains('opened'))introLastInput=performance.now();
- if(autoScrollActive){
-  autoScrollActive=false;
-  updateAutoScrollButton();
- }
- scheduleGate();
- scheduleAutoScroll(idleDelay);
+function deferAutoScroll(delay=manualScrollDelay){
+ resumeAt=Math.max(resumeAt,performance.now()+delay);
+ scheduleAutoScroll();
 }
 
-for(const event of ['wheel','keydown']){
- window.addEventListener(event,visitorInput,{passive:true});
-}
-window.addEventListener('pointerdown',event=>{
- if(event.isPrimary && !autoScrollButton.contains(event.target))pointerHeld=true;
- visitorInput(event);
+// A click gives guests time to read. The playback control manages its own state.
+window.addEventListener('click',event=>{
+ if(!opening || autoScrollButton.contains(event.target))return;
+ deferAutoScroll(idleDelay);
+},{capture:true});
+
+// Wheel, touch and keyboard scrolling get a shorter pause for navigation.
+window.addEventListener('wheel',event=>{
+ if(!event.ctrlKey && event.deltaY!==0)deferAutoScroll();
 },{passive:true});
-for(const eventName of ['pointerup','pointercancel']){
+window.addEventListener('touchmove',event=>{
+ if(event.touches.length===1)deferAutoScroll();
+},{passive:true});
+const navigationKeys=new Set(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' ']);
+window.addEventListener('keydown',event=>{
+ if(event.defaultPrevented || !navigationKeys.has(event.key))return;
+ if(event.key===' ' && event.target instanceof Element && event.target.closest('button,a'))return;
+ deferAutoScroll();
+},{passive:true});
+
+window.addEventListener('pointerdown',event=>{
+ if(event.isPrimary && event.target instanceof Element && event.target.closest('.scratch')){
+  scratchPointer=event.pointerId;
+  stopAutoScroll();
+ }
+},{passive:true});
+for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
  window.addEventListener(eventName,event=>{
-  if(!event.isPrimary)return;
-  pointerHeld=false;
-  visitorInput(event);
+  if(event.pointerId!==scratchPointer)return;
+  scratchPointer=null;
+  deferAutoScroll();
  },{passive:true});
 }
-window.addEventListener('focusin',event=>{
- const {target}=event;
- if(target===autoScrollButton || !target.matches('a, button'))return;
- if(target.matches(':focus-visible')){
-  autoScrollPaused=true;
-  updateAutoScrollButton();
- }
- visitorInput(event);
-});
 document.addEventListener('visibilitychange',()=>{
- pointerHeld=false;
- visitorInput();
+ scratchPointer=null;
+ scheduleGate();
+ scheduleAutoScroll();
 });
 autoScrollButton.onclick=()=>{
- pointerHeld=false;
- autoScrollPaused=false;
  if(autoScrollActive){
-  visitorInput();
+  deferAutoScroll(idleDelay);
   return;
  }
- autoScrollActive=true;
- updateAutoScrollButton();
- scheduleAutoScroll(0);
+ resumeAt=0;
+ scheduleAutoScroll();
 };
 
 function finish(){
@@ -147,9 +156,7 @@ function finish(){
  measure();queueUpdate();
  if(!lowMotion)requestAnimationFrame(animate);
  if(restoreFocus)scrollButton.focus({preventScroll:true});
- updateAutoScrollButton();
- const delay=introLastInput===undefined?titleIdleDelay:Math.max(titleIdleDelay,idleDelay-(performance.now()-introLastInput));
- scheduleAutoScroll(delay);
+ scheduleAutoScroll(titleIdleDelay);
 }
 function music(){audio.volume=.58;audio.play().catch(()=>sound.classList.remove('on'))}
 function soundState(){sound.classList.toggle('on',!audio.paused);sound.setAttribute('aria-label',audio.paused?'Play music':'Mute music')}
@@ -183,12 +190,13 @@ film.onended=finish;
 const scrollToNode=el=>el.scrollIntoView({behavior:lowMotion?'instant':'smooth'});
 function showInvitation(){
  finish();
+ deferAutoScroll();
  invitation.focus({preventScroll:true});
  scrollToNode(invitation);
 }
 scrollButton.onclick=showInvitation;
 $('#again').onclick=()=>{
- visitorInput();
+ deferAutoScroll();
  scrollToNode(hero);
 };
 const reveal=new IntersectionObserver(entries=>{
@@ -220,20 +228,26 @@ const motion=new IntersectionObserver(items=>items.forEach(({target:v,isIntersec
 all('.invitecard video[data-src]').forEach(v=>motion.observe(v));
 
 // Each foil can be brushed off, tapped, or uncovered by keyboard.
-let uncovered=0;
+let uncovered=0, dateViewingTime=0;
 const revealTiles=[];
-function revealVisibleDate(){
+function waitForDateReveal(elapsed){
  if(revealTiles.length!==3 || uncovered===3)return false;
- const {top,bottom,height:tileHeight}=$('#scratch').getBoundingClientRect();
+ const {top,bottom,height:tileHeight}=scratchTiles.getBoundingClientRect();
  const visibleHeight=Math.min(bottom,innerHeight)-Math.max(top,0);
- if(visibleHeight<tileHeight*.75)return false;
+ if(visibleHeight<tileHeight*.75){
+  dateViewingTime=0;
+  return false;
+ }
+ // Count time only while the cards are visible and auto-scroll is moving.
+ dateViewingTime+=elapsed;
+ if(dateViewingTime<dateRevealDelay)return true;
  revealTiles.forEach(revealTile=>revealTile());
- return true;
+ return false;
 }
 function initScratch(){
 for(const [value,label] of [['01','Day'],['Jan','Month'],['2027','Year']]){
  const b=document.createElement('button');b.className='scratch';b.setAttribute('aria-label','Reveal '+label);
- b.innerHTML=value+'<small>'+label+'</small><canvas width="300" height="320"></canvas>';$('#scratch').append(b);
+ b.innerHTML=value+'<small>'+label+'</small><canvas width="300" height="320"></canvas>';scratchTiles.append(b);
  const c=b.querySelector('canvas'),ctx=c.getContext('2d'),fill=ctx.createLinearGradient(0,0,300,300);
  ['#a67b37','#f4dea3','#c29750','#e9c988','#ac8340','#e8c88d','#9f793d'].forEach((v,i)=>fill.addColorStop(i/6,v));
  ctx.fillStyle=fill;ctx.fillRect(0,0,300,320);ctx.lineWidth=2;ctx.strokeStyle='#88632899';
@@ -257,7 +271,7 @@ for(const [value,label] of [['01','Day'],['Jan','Month'],['2027','Year']]){
 const scratchReady=new IntersectionObserver(items=>{
  if(items.some(i=>i.isIntersecting)){scratchReady.disconnect();initScratch()}
 },{rootMargin:'500px'});
-scratchReady.observe($('#date'));
+scratchReady.observe(dateSection);
 const target=Date.parse($('#wedding-time').dateTime);
 function clock(){
  const t=Math.floor((target-Date.now())/1000);
@@ -311,18 +325,13 @@ function update(){
 function queueUpdate(){if(!pending){pending=true;requestAnimationFrame(update)}}
 addEventListener('scroll',()=>{
  if(scrollY>24 && opening && !hero.classList.contains('opened'))finish();
- if(scrollY!==autoScrollPosition){
-  autoScrollPosition=undefined;
-  visitorInput();
-  updateAutoScrollButton();
+ if(!autoScrollActive){
+  if(scrollY>=pageEnd()-2)stopAutoScroll();
+  else if(autoScrollTimer===undefined)scheduleAutoScroll();
  }
  queueUpdate()
 },{passive:true});
 addEventListener('resize',measure);
-$('#print').onclick=()=>{const active=$('.machine').classList.toggle('printed');$('#print').textContent=active?'Print again':'Tap to Print';
- if(active)return;
- setTimeout(()=>{ $('.machine').classList.add('printed');$('#print').textContent='Print again' },670);
-};
 
 // Wind-blown petals, a small blue butterfly and stars in the closing sky.
 const canvas=$('#air'),ctx=canvas.getContext('2d');
